@@ -454,14 +454,19 @@ p{margin:0;}
   // reveal + active rail via IntersectionObserver (root = deck)
   var io = new IntersectionObserver(function(entries){
     entries.forEach(function(en){
-      if(en.isIntersecting){
+      // Revela quando 55% do slide aparece OU quando ele preenche >=60% da tela.
+      // Slides mais altos que a tela (comum no mobile) nunca chegam a 55% de si mesmos —
+      // sem esta 2a condição eles ficariam invisíveis (páginas em branco).
+      var rootH = (en.rootBounds ? en.rootBounds.height : (deck.clientHeight || window.innerHeight));
+      var visible = en.isIntersecting && (en.intersectionRatio >= 0.55 || en.intersectionRect.height >= rootH * 0.6);
+      if(visible){
         en.target.classList.add("in");
         en.target.querySelectorAll("[data-count]").forEach(runCount);
         var idx = slides.indexOf(en.target);
         railBtns.forEach(function(b,i){ b.setAttribute("aria-current", i===idx? "true":"false"); });
       }
     });
-  }, {root:deck, threshold:0.55});
+  }, {root:deck, threshold:[0, 0.25, 0.55]});
   slides.forEach(function(s){ io.observe(s); });
 
   // first slide in immediately (load animation)
